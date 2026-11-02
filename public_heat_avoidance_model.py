@@ -36,7 +36,9 @@ class ModelWeights:
     neighbor_shift: float = 0.18
     omission: float = 0.15
     medium_frequency: float = 0.10
-    noise: float = 0.05
+    # Scores must be reproducible. Randomness belongs only in the comparison
+    # baseline, never in a number's reported ranking.
+    noise: float = 0.0
 
     def as_dict(self) -> Dict[str, float]:
         return {
@@ -220,7 +222,6 @@ class PublicHeatAvoidanceModel:
                 + neighbor[num] * self.weights.neighbor_shift
                 + omission[num] * self.weights.omission
                 + medium[num] * self.weights.medium_frequency
-                + self.random.random() * self.weights.noise
             )
             result[num] = {
                 "draw_score": draw_score,
@@ -240,7 +241,7 @@ class PublicHeatAvoidanceModel:
         result = {}
         for num in BLUE_NUMBERS:
             public_heat = freq10[num] * 0.45 + freq50[num] * 0.25 + (1.0 if num in {6, 8, 9, 16} else 0.0) * 0.30
-            draw_score = (1 - public_heat) * 0.45 + omission[num] * 0.30 + freq50[num] * 0.20 + self.random.random() * 0.05
+            draw_score = (1 - public_heat) * 0.45 + omission[num] * 0.30 + freq50[num] * 0.20
             result[num] = {
                 "draw_score": draw_score,
                 "public_heat": public_heat,
@@ -672,6 +673,9 @@ class PublicHeatAvoidanceModel:
             "three_plus_rate": sum(1 for h in best_group_hits if h >= 3) / len(best_group_hits),
             "four_plus_rate": sum(1 for h in best_group_hits if h >= 4) / len(best_group_hits),
             "random_three_plus_rate": sum(1 for h in random_best_hits if h >= 3) / len(random_best_hits),
+            "blue_hit_rate": sum(1 for detail in details if detail["blue_hit"]) / len(details),
+            "red_skill_delta": avg_best - avg_random_best,
+            "candidate_pool_delta": avg_candidate - avg_random_candidate,
             "recent_details": details[-20:],
         }
 
@@ -693,7 +697,7 @@ class PublicHeatAvoidanceModel:
         best_red_pool_hits = []
         best_dan_hits = []
         blue_hits = []
-        advance_path_hits = []
+        red_qualified_path_hits = []
         blue_or_four_plus_hits = []
         full_red_cover = 0
         actual_combo_cover = 0
@@ -751,7 +755,13 @@ class PublicHeatAvoidanceModel:
             any_blue_hit = any(item["blue_hit"] for item in plan_results)
             any_four_plus = any(item["red_pool_hit"] >= 4 for item in plan_results)
             blue_hits.append(any_blue_hit)
-            advance_path_hits.append(any_blue_hit or any_four_plus)
+            # A blue-only win is a coverage purchase, not evidence that the
+            # red-ball model found a useful path. Keep it reported separately.
+            red_qualified_path_hits.append(
+                any(item["red_pool_hit"] >= 4 or (item["red_pool_hit"] >= 3 and item["blue_hit"])
+                for item in plan_results
+                )
+            )
             blue_or_four_plus_hits.append({
                 "blue": any_blue_hit,
                 "four_plus": any_four_plus,
@@ -768,7 +778,7 @@ class PublicHeatAvoidanceModel:
                 "best_dan_hit": max(item["dan_hit"] for item in plan_results),
                 "any_blue_hit": any_blue_hit,
                 "any_four_plus_red_pool": any_four_plus,
-                "advance_path_hit": any_blue_hit or any_four_plus,
+                "advance_path_hit": red_qualified_path_hits[-1],
                 "any_full_red_cover": any(item["red_cover"] for item in plan_results),
                 "any_combo_cover": any(item["combo_cover"] for item in plan_results),
                 "plans": plan_results,
@@ -783,7 +793,8 @@ class PublicHeatAvoidanceModel:
             "avg_best_red_pool_hit": sum(best_red_pool_hits) / total,
             "avg_best_dan_hit": sum(best_dan_hits) / total,
             "blue_hit_rate": sum(1 for hit in blue_hits if hit) / total,
-            "advance_path_rate": sum(1 for hit in advance_path_hits if hit) / total,
+            "advance_path_rate": sum(1 for hit in red_qualified_path_hits if hit) / total,
+            "red_qualified_path_rate": sum(1 for hit in red_qualified_path_hits if hit) / total,
             "full_red_cover_rate": full_red_cover / total,
             "combo_cover_rate": actual_combo_cover / total,
             "three_plus_pool_rate": sum(1 for hit in best_red_pool_hits if hit >= 3) / total,
@@ -803,7 +814,7 @@ class PublicHeatAvoidanceModel:
             neighbor_shift=scaled[2],
             omission=scaled[3],
             medium_frequency=scaled[4],
-            noise=0.05,
+            noise=0.0,
         )
 
     @staticmethod
@@ -824,7 +835,7 @@ class PublicHeatAvoidanceModel:
             neighbor_shift=scaled[2],
             omission=scaled[3],
             medium_frequency=scaled[4],
-            noise=0.05,
+            noise=0.0,
         )
 
     @staticmethod
@@ -852,7 +863,7 @@ class PublicHeatAvoidanceModel:
             neighbor_shift=scaled[2],
             omission=scaled[3],
             medium_frequency=scaled[4],
-            noise=0.05,
+            noise=0.0,
         )
 
     @staticmethod
@@ -861,8 +872,11 @@ class PublicHeatAvoidanceModel:
         random_best = float(backtest["avg_random_best_red_hit"])
         three_plus = float(backtest["three_plus_rate"])
         four_plus = float(backtest["four_plus_rate"])
-        candidate_delta = float(backtest["avg_candidate_pool_hit"]) - float(backtest["avg_random_candidate_pool_hit"])
-        return avg_best + three_plus * 1.2 + four_plus * 2.0 + candidate_delta * 0.12 - max(0.0, random_best - avg_best) * 0.35
+        red_delta = avg_best - random_best
+        candidate_delta = float(backtest["candidate_pool_delta"])
+        # Do not optimize toward a high raw hit count if random tickets do as
+        # well or better. This prevents fitting historical noise.
+        return red_delta * 2.0 + three_plus * 1.2 + four_plus * 2.0 + candidate_delta * 0.12
 
     @classmethod
     def optimize_weights(
@@ -883,7 +897,10 @@ class PublicHeatAvoidanceModel:
         for generation in range(generations):
             scored = []
             for idx, weights in enumerate(population):
-                model = cls(df, weights=weights, seed=seed + generation * 100 + idx)
+                # Keep the random comparison baseline identical for every
+                # candidate; otherwise an optimizer can select an easier draw
+                # of the baseline rather than better weights.
+                model = cls(df, weights=weights, seed=seed)
                 backtest = model.backtest(periods=periods, groups=groups, candidate_pool_size=candidate_pool_size)
                 fitness = cls._fitness(backtest)
                 scored.append((fitness, weights, backtest))
@@ -1049,18 +1066,20 @@ def main() -> None:
     print(f"  periods: {backtest['periods']}")
     print(f"  avg best red hit: {backtest['avg_best_red_hit']:.3f}")
     print(f"  random baseline avg best red hit: {backtest['avg_random_best_red_hit']:.3f}")
+    print(f"  red skill delta vs random: {backtest['red_skill_delta']:+.3f}")
     print(f"  avg candidate pool hit: {backtest['avg_candidate_pool_hit']:.3f}")
     print(f"  random candidate pool hit: {backtest['avg_random_candidate_pool_hit']:.3f}")
     print(f"  3+ red hit rate: {backtest['three_plus_rate']:.2%}")
     print(f"  random 3+ red hit rate: {backtest['random_three_plus_rate']:.2%}")
     print(f"  4+ red hit rate: {backtest['four_plus_rate']:.2%}")
+    print(f"  blue hit rate: {backtest['blue_hit_rate']:.2%}")
     print()
     print("Purchase plan backtest:")
     print(f"  periods: {purchase_backtest['periods']}")
     print(f"  avg total listed cost: {purchase_backtest['avg_total_cost']:.2f}")
     print(f"  avg best red pool hit: {purchase_backtest['avg_best_red_pool_hit']:.3f}")
     print(f"  blue hit rate: {purchase_backtest['blue_hit_rate']:.2%}")
-    print(f"  advance path rate blue or 4+ red: {purchase_backtest['advance_path_rate']:.2%}")
+    print(f"  red-qualified path rate 4+ red or 3+blue: {purchase_backtest['red_qualified_path_rate']:.2%}")
     print(f"  4+ red pool rate: {purchase_backtest['four_plus_pool_rate']:.2%}")
     print(f"  blue and 4+ red rate: {purchase_backtest['blue_and_four_plus_rate']:.2%}")
     print(f"  full red cover rate: {purchase_backtest['full_red_cover_rate']:.2%}")

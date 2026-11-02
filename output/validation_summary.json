@@ -1,0 +1,15 @@
+{
+  "updated_at": "2026-10-30T09:05:28+08:00",
+  "total_periods": 42,
+  "period_range": [
+    26081,
+    26124
+  ],
+  "average_best_red_hits": 2.0238095238095237,
+  "rate_2_plus": 0.8095238095238095,
+  "rate_3_plus": 0.19047619047619047,
+  "rate_4_plus": 0.023809523809523808,
+  "blue_hit_rate": 0.2857142857142857,
+  "average_avoidance_candidate_coverage": 4.190476190476191,
+  "average_public_hot_red_coverage": 2.0714285714285716
+}
