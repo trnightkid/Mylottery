@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">11三角形衰减预测模型</title>
+  <desc id="desc">将1到33映射为11个三角形，经近期衰减、特征提取、十轮优化和滚动复测生成候选号码。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#cbd5e1;stroke-width:2}.strong{fill:#eef2ff;stroke:#6366f1;stroke-width:2}.head{font:700 24px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}.label{font:700 18px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}.body{font:15px Arial,'Microsoft YaHei',sans-serif;fill:#475569}.small{font:13px Arial,'Microsoft YaHei',sans-serif;fill:#64748b}.flow{fill:none;stroke:#64748b;stroke-width:2.5;marker-end:url(#arrow)}.tri{fill:#eff6ff;stroke:#2563eb;stroke-width:2}.on{fill:#2563eb}.off{fill:#fff;stroke:#94a3b8;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1200" height="720" rx="22" fill="url(#bg)"/>
+  <text x="48" y="52" class="head">11三角形衰减预测模型</text>
+  <text x="48" y="80" class="body">局部图形编码 → 近期权重衰减 → 10轮参数优化 → 无泄漏滚动复测</text>
+
+  <rect x="40" y="112" width="300" height="210" rx="16" class="box"/>
+  <text x="62" y="145" class="label">① 33个号码 → 11个三角形</text>
+  <g transform="translate(84 180)">
+    <polygon points="42 0,0 76,84 76" class="tri"/>
+    <circle cx="42" cy="0" r="8" class="on"/><circle cx="0" cy="76" r="8" class="off"/><circle cx="84" cy="76" r="8" class="on"/>
+    <text x="33" y="-14" class="small">01</text><text x="-8" y="100" class="small">02</text><text x="76" y="100" class="small">03</text>
+    <text x="20" y="128" class="body">状态 101</text>
+  </g>
+  <g transform="translate(210 180)">
+    <polygon points="42 0,0 76,84 76" class="tri"/>
+    <circle cx="42" cy="0" r="8" class="off"/><circle cx="0" cy="76" r="8" class="on"/><circle cx="84" cy="76" r="8" class="off"/>
+    <text x="33" y="-14" class="small">04</text><text x="-8" y="100" class="small">05</text><text x="76" y="100" class="small">06</text>
+    <text x="20" y="128" class="body">状态 010</text>
+  </g>
+
+  <path d="M340 217H385" class="flow"/>
+  <rect x="385" y="112" width="360" height="210" rx="16" class="strong"/>
+  <text x="408" y="145" class="label">② 近期历史衰减</text>
+  <text x="408" y="174" class="body">最大保留240期，远期信息逐渐降权</text>
+  <rect x="410" y="204" width="132" height="28" rx="5" fill="#2563eb"/>
+  <rect x="542" y="204" width="82" height="28" fill="#818cf8"/>
+  <rect x="624" y="204" width="62" height="28" fill="#c7d2fe"/>
+  <rect x="686" y="204" width="34" height="28" rx="5" fill="#e2e8f0"/>
+  <text x="410" y="258" class="small">0–60期：高权重</text>
+  <text x="545" y="278" class="small">60–120：衰减</text>
+  <text x="620" y="258" class="small">120–240：低权重</text>
+  <text x="633" y="300" class="small">240期以前：归零</text>
+
+  <path d="M745 217H790" class="flow"/>
+  <rect x="790" y="112" width="370" height="210" rx="16" class="box"/>
+  <text x="814" y="145" class="label">③ 图形特征</text>
+  <text x="814" y="180" class="body">• 掩码转移：000–111</text>
+  <text x="814" y="208" class="body">• 点亮、熄灭、保持</text>
+  <text x="814" y="236" class="body">• 近期频率、遗漏、重号、邻号</text>
+  <text x="814" y="264" class="body">• 亮组数量、组热度、顶点热度</text>
+  <text x="814" y="298" class="small">输出：33个顶点的下一期评分</text>
+
+  <path d="M975 322V370" class="flow"/>
+  <rect x="790" y="370" width="370" height="180" rx="16" class="strong"/>
+  <text x="814" y="404" class="label">④ 10轮迭代优化</text>
+  <text x="814" y="438" class="body">评分 → 保留优胜参数 → 交叉变异</text>
+  <circle cx="850" cy="488" r="24" fill="#fff" stroke="#818cf8" stroke-width="2"/><text x="844" y="494" class="body">1</text>
+  <path d="M880 488H944" class="flow"/>
+  <circle cx="978" cy="488" r="24" fill="#fff" stroke="#818cf8" stroke-width="2"/><text x="972" y="494" class="body">5</text>
+  <path d="M1008 488H1072" class="flow"/>
+  <circle cx="1104" cy="488" r="24" fill="url(#accent)"/><text x="1093" y="494" font-family="Arial" font-size="15" fill="#fff">10</text>
+
+  <path d="M790 460H745" class="flow"/>
+  <rect x="385" y="370" width="360" height="180" rx="16" class="box"/>
+  <text x="408" y="404" class="label">⑤ 约束生成预测图形</text>
+  <text x="408" y="440" class="body">• 最终正好点亮6个顶点</text>
+  <text x="408" y="470" class="body">• 控制同组聚集与组合重复</text>
+  <text x="408" y="500" class="body">• 输出Top6及Top12候选池</text>
+  <text x="408" y="530" class="small">评分规模固定，才能公平比较命中率</text>
+
+  <path d="M385 460H340" class="flow"/>
+  <rect x="40" y="370" width="300" height="180" rx="16" class="box"/>
+  <text x="62" y="404" class="label">⑥ 无泄漏滚动复测</text>
+  <text x="62" y="440" class="body">训练：180期</text>
+  <text x="62" y="470" class="body">锁定窗口与权重</text>
+  <text x="62" y="500" class="body">独立复测：最近60期</text>
+  <text x="62" y="530" class="small">每一期只能读取此前开奖结果</text>
+
+  <path d="M190 550V590" class="flow"/>
+  <rect x="40" y="590" width="1120" height="94" rx="16" fill="url(#accent)"/>
+  <text x="66" y="626" font-family="Arial,'Microsoft YaHei',sans-serif" font-size="18" font-weight="700" fill="#fff">当前结果：正式硬窗口240期｜潜在有效区间100–240期</text>
+  <text x="66" y="657" font-family="Arial,'Microsoft YaHei',sans-serif" font-size="15" fill="#e0e7ff">60期复测 Top6 1.183（随机1.091）｜Top12 2.267（随机2.182）｜优势尚未达到统计显著</text>
+</svg>

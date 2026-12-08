@@ -26,6 +26,7 @@
 
 - ✅ 历史数据分析（频率、热号、冷号、遗漏值、连号等）
 - ✅ 图算法增强预测（PageRank + 共现网络）
+- ✅ 11三角形局部状态建模与滚动复测
 - ✅ 时间加权多窗口分析
 - ✅ 胆拖投注优化策略
 - ✅ 数据可视化图表
@@ -40,6 +41,9 @@ Mylottery/
 ├── main.py                    # 命令行主程序入口
 ├── lottery_ui_v1.2.py         # GUI主程序（Tkinter桌面应用）
 ├── graph_predictor.py          # 图算法分析模块（PageRank + 共现网络）
+├── automation/
+│   ├── triangle_graph_backtest.py  # 11三角形模型与10轮迭代复测
+│   └── triangle_window_sweep.py    # 近期历史窗口扫描
 │
 ├── fetch_history_v3.py        # 数据爬虫（500star.com，支持BeautifulSoup）
 ├── predict_v4.py              # 预测核心模块（时间加权优化版）
@@ -123,6 +127,33 @@ python lottery_ui_v1.2.py
 - **号码共现矩阵**：统计号码同时出现的频率
 - **聚类分析**：发现号码的热区冷区分布
 
+### 11三角形衰减模型
+
+将红球 `1–33` 顺序映射为11个三角形，每个三角形使用三位掩码 `000–111` 表示顶点点亮状态。模型学习局部状态转移、近期频率、遗漏、重号、邻号、组热度和顶点热度，再通过10轮参数迭代生成固定规模的 Top6 与 Top12 候选池。
+
+![11三角形衰减预测模型](docs/triangle_algorithm.svg)
+
+为避免把历史噪声误认为规律，实验采用严格时间切分：先用180期优化参数，锁定后再对最近60期逐期复测，每一期只能读取此前数据。
+
+当前窗口扫描结果：
+
+| 项目 | 结果 |
+|------|------|
+| 正式选出的硬回溯窗口 | 240期 |
+| 潜在有效区间 | 100–240期 |
+| 60期复测 Top6 平均命中 | 1.183（随机期望1.091） |
+| 60期复测 Top12 平均覆盖 | 2.267（随机期望2.182） |
+| 结论 | 略高于随机基线，但尚未达到统计显著 |
+
+复现实验：
+
+```bash
+python automation/triangle_graph_backtest.py --generations 10 --opt-periods 180 --test-periods 60
+python automation/triangle_window_sweep.py --generations 10 --opt-periods 180 --test-periods 60
+```
+
+完整结果分别保存在 `output/triangle_graph_backtest.json` 和 `output/triangle_window_sweep.json`。
+
 ### 蒙特卡洛采样
 
 - 500次随机采样
@@ -141,6 +172,14 @@ python lottery_ui_v1.2.py
 ---
 
 ## 最近更新
+
+### 2026-12-08 三角形图形模型实验
+
+- 新增11组三角形顶点状态编码。
+- 新增10轮参数优化与严格滚动样本外复测。
+- 扫描30–600期历史窗口，正式选出240期硬窗口。
+- 新增算法流程图与完整JSON实验结果。
+- 当前结果仍未证明存在稳定、可持续的预测优势。
 
 ### 2026-03-26 v2.1.0
 
@@ -196,4 +235,4 @@ pip install pandas numpy matplotlib requests beautifulsoup4
 
 ---
 
-*最后更新：2026-07-16*
+*最后更新：2026-12-08*
